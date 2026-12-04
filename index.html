@@ -104,6 +104,11 @@ footer{text-align:center;margin-top:26px;font-size:.88rem}
         <div><input type="radio" name="Equipamento" id="e2" value="Notebook"><label for="e2">Notebook</label></div>
         <div><input type="radio" name="Equipamento" id="e3" value="Outro"><label for="e3">Outro</label></div>
       </div>
+      <div id="eqBox" style="display:none;margin-top:10px">
+        <label class="lbl" for="eqOutro">Qual equipamento? *</label>
+        <input type="text" id="eqOutro" name="Qual equipamento" placeholder="Ex.: Impressora, Monitor, All-in-One, Console...">
+        <div class="err" id="eEq">Informe qual equipamento você quer consertar.</div>
+      </div>
     </div>
 
     <div class="f" id="svcs">
@@ -170,6 +175,13 @@ $("zap").addEventListener("input",e=>{
   e.target.value=o;
 });
 
+// Campo "Qual equipamento?" (quando escolhe "Outro")
+document.querySelectorAll('input[name="Equipamento"]').forEach(r=>r.addEventListener("change",()=>{
+  const o=$("e3").checked;
+  $("eqBox").style.display=o?"block":"none";
+  if(o)$("eqOutro").focus(); else {$("eqOutro").value="";$("eEq").style.display="none";}
+}));
+
 // Campo "Outros Serviços"
 $("s9").addEventListener("change",e=>{
   $("outroBox").style.display=e.target.checked?"block":"none";
@@ -190,15 +202,17 @@ $("form").addEventListener("submit",async e=>{
   const nome=$("nome").value.trim(),zap=$("zap").value.replace(/\D/g,"");
   const sv=[...document.querySelectorAll("#svcs .svc input:checked")].map(i=>i.value);
   const outro=$("outro").value.trim(),temOutro=$("s9").checked;
+  const eqFalta=$("e3").checked&&!$("eqOutro").value.trim();
   const size=[...$("arq").files].reduce((a,f)=>a+f.size,0);
 
   show("eNome",!nome);
   show("eZap",zap.length<10);
   show("eSvc",!sv.length);
   show("eOutro",temOutro&&!outro);
+  show("eEq",eqFalta);
   show("eArq",size>MAX);
   show("eNet",false);
-  if(!nome||zap.length<10||!sv.length||(temOutro&&!outro)||size>MAX){
+  if(!nome||zap.length<10||!sv.length||(temOutro&&!outro)||eqFalta||size>MAX){
     const first=document.querySelector('.err[style*="block"]');
     if(first)first.scrollIntoView({behavior:"smooth",block:"center"});
     return;
