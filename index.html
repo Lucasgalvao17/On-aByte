@@ -75,7 +75,7 @@ footer{text-align:center;margin-top:26px;font-size:.88rem}
 </header>
 
 <main class="card" id="card">
-  <form id="form" novalidate>
+  <form id="form" action="https://formsubmit.co/lucasgalvtrab@gmail.com" method="POST" enctype="multipart/form-data" novalidate>
     <h2>Solicitar Orçamento</h2>
     <p class="hint">Preencha os dados e retornamos pelo seu WhatsApp.</p>
 
@@ -83,6 +83,7 @@ footer{text-align:center;margin-top:26px;font-size:.88rem}
     <input type="hidden" name="_subject" value="Novo pedido de orçamento - OnçaByte">
     <input type="hidden" name="_captcha" value="false">
     <input type="hidden" name="_template" value="table">
+    <input type="hidden" name="_next" value="https://lucasgalvao17.github.io/On-aByte/?enviado=1">
     <input type="hidden" name="Serviços" id="servicosH">
 
     <div class="f">
@@ -219,20 +220,17 @@ $("form").addEventListener("submit",async e=>{
   }
 
   $("servicosH").value=sv.join(" | ");
-  const fd=new FormData($("form"));
-  const btn=$("send");btn.disabled=true;btn.textContent="Enviando...";
-  try{
-    const r=await fetch(ENDPOINT,{method:"POST",body:fd,headers:{Accept:"application/json"}});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||j.success==="false")throw new Error("fail");
-    $("form").style.display="none";
-    $("ok").style.display="block";
-    $("card").scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(err){
-    show("eNet",true);
-    btn.disabled=false;btn.textContent="Solicitar Orçamento";
-  }
+  const btn=$("send");
+  btn.disabled=true;
+  btn.textContent="Enviando...";
+  $("form").submit();
 });
+
+if(new URLSearchParams(window.location.search).get("enviado")==="1"){
+  $("form").style.display="none";
+  $("ok").style.display="block";
+  history.replaceState(null,"",window.location.pathname);
+}
 </script>
 </body>
 </html>
