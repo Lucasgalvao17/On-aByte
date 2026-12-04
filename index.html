@@ -75,15 +75,14 @@ footer{text-align:center;margin-top:26px;font-size:.88rem}
 </header>
 
 <main class="card" id="card">
-  <form id="form" action="https://formsubmit.co/lucasgalvtrab@gmail.com" method="POST" enctype="multipart/form-data" novalidate>
+  <form id="form" novalidate>
     <h2>Solicitar Orçamento</h2>
     <p class="hint">Preencha os dados e retornamos pelo seu WhatsApp.</p>
 
-    <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off">
-    <input type="hidden" name="_subject" value="Novo pedido de orçamento - OnçaByte">
-    <input type="hidden" name="_captcha" value="false">
-    <input type="hidden" name="_template" value="table">
-    <input type="hidden" name="_next" value="https://lucasgalvao17.github.io/On-aByte/?enviado=1">
+    <input type="hidden" name="access_key" value="098e43c3-8144-4ca0-842f-149fb0a380f1">
+    <input type="hidden" name="subject" value="Novo pedido de orçamento - OnçaByte">
+    <input type="hidden" name="from_name" value="Site OnçaByte">
+    <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
     <input type="hidden" name="Serviços" id="servicosH">
 
     <div class="f">
@@ -136,14 +135,7 @@ footer{text-align:center;margin-top:26px;font-size:.88rem}
       <textarea id="det" name="Detalhes" placeholder="Ex.: Notebook Dell Inspiron, liga mas a tela fica preta..."></textarea>
     </div>
 
-    <div class="f">
-      <span class="lbl">Fotos ou vídeos <small>(opcional, até 5 MB no total)</small></span>
-      <label class="file">📎 Toque para anexar arquivos
-        <input type="file" id="arq" name="attachment" accept="image/*,video/*" multiple>
-      </label>
-      <ul id="files"></ul>
-      <div class="err" id="eArq">Os anexos passam de 5 MB. Remova algum arquivo ou envie menos fotos.</div>
-    </div>
+    <p class="hint" style="margin-bottom:14px">📸 Precisa mandar foto ou vídeo? Finalize o pedido aqui ou envie a mídia direto no <b>WhatsApp</b> logo abaixo.</p>
 
     <div class="err" id="eNet" style="margin-bottom:10px">Não foi possível enviar agora. Tente novamente ou use o WhatsApp abaixo.</div>
     <button type="submit" class="btn btn-main" id="send">Solicitar Orçamento</button>
@@ -165,8 +157,7 @@ footer{text-align:center;margin-top:26px;font-size:.88rem}
 
 <script>
 const $=id=>document.getElementById(id);
-const ENDPOINT="https://formsubmit.co/ajax/lucasgalvtrab@gmail.com";
-const MAX=5*1024*1024;
+const ENDPOINT="https://api.web3forms.com/submit";
 
 // Máscara de WhatsApp
 $("zap").addEventListener("input",e=>{
@@ -191,13 +182,6 @@ $("s9").addEventListener("change",e=>{
   else{$("outro").value="";$("eOutro").style.display="none";}
 });
 
-// Lista de arquivos
-$("arq").addEventListener("change",()=>{
-  const fs=[...$("arq").files];
-  $("files").innerHTML=fs.map(f=>`<li>✔ ${f.name.replace(/</g,"&lt;")} (${(f.size/1048576).toFixed(1)} MB)</li>`).join("");
-  $("eArq").style.display=fs.reduce((a,f)=>a+f.size,0)>MAX?"block":"none";
-});
-
 const show=(id,v)=>$(id).style.display=v?"block":"none";
 
 $("form").addEventListener("submit",async e=>{
@@ -206,16 +190,14 @@ $("form").addEventListener("submit",async e=>{
   const sv=[...document.querySelectorAll("#svcs .svc input:checked")].map(i=>i.value);
   const outro=$("outro").value.trim(),temOutro=$("s9").checked;
   const eqFalta=$("e3").checked&&!$("eqOutro").value.trim();
-  const size=[...$("arq").files].reduce((a,f)=>a+f.size,0);
 
   show("eNome",!nome);
   show("eZap",zap.length<10);
   show("eSvc",!sv.length);
   show("eOutro",temOutro&&!outro);
   show("eEq",eqFalta);
-  show("eArq",size>MAX);
   show("eNet",false);
-  if(!nome||zap.length<10||!sv.length||(temOutro&&!outro)||eqFalta||size>MAX){
+  if(!nome||zap.length<10||!sv.length||(temOutro&&!outro)||eqFalta){
     const first=document.querySelector('.err[style*="block"]');
     if(first)first.scrollIntoView({behavior:"smooth",block:"center"});
     return;
@@ -229,49 +211,27 @@ $("form").addEventListener("submit",async e=>{
   const t1=setTimeout(()=>{if(btn.disabled)btn.textContent="Conectando ao servidor...";},4000);
   const t2=setTimeout(()=>{if(btn.disabled)btn.textContent="Quase pronto, finalizando...";},10000);
 
-  // Envio híbrido
-  if($("arq").files.length===0){
-    // Sem anexos: fetch (JSON) — o cliente não sai da página
-    const dados={
-      "Nome":nome,
-      "WhatsApp":$("zap").value,
-      "Equipamento":document.querySelector('input[name="Equipamento"]:checked').value,
-      "Serviços":sv.join(" | "),
-      "Detalhes":$("det").value.trim(),
-      "_subject":"Novo pedido de orçamento - OnçaByte",
-      "_template":"table",
-      "_captcha":"false"
-    };
-    const eqTxt=$("eqOutro").value.trim();
-    if($("e3").checked&&eqTxt)dados["Qual equipamento"]=eqTxt;
-    if($("s9").checked&&outro)dados["Outro serviço"]=outro;
-    try{
-      const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(dados)});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok||j.success==="false")throw new Error("fail");
-      clearTimeout(t1);clearTimeout(t2);
-      show("sendingHint",false);
-      $("form").style.display="none";
-      $("ok").style.display="block";
-      $("card").scrollIntoView({behavior:"smooth",block:"start"});
-    }catch(err){
-      clearTimeout(t1);clearTimeout(t2);
-      btn.disabled=false;
-      btn.textContent="Solicitar Orçamento";
-      show("sendingHint",false);
-      show("eNet",true);
-    }
-  }else{
-    // Com anexos: envio nativo multipart/form-data
-    $("form").submit();
+  const fd=new FormData($("form"));
+  if(!($("e3").checked&&$("eqOutro").value.trim()))fd.delete("Qual equipamento");
+  if(!($("s9").checked&&outro))fd.delete("Outro serviço");
+  try{
+    const r=await fetch(ENDPOINT,{method:"POST",body:fd});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.success!==true)throw new Error("fail");
+    clearTimeout(t1);clearTimeout(t2);
+    show("sendingHint",false);
+    $("form").style.display="none";
+    $("ok").style.display="block";
+    $("card").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(err){
+    clearTimeout(t1);clearTimeout(t2);
+    show("sendingHint",false);
+    btn.disabled=false;
+    btn.textContent="Solicitar Orçamento";
+    show("eNet",true);
   }
 });
 
-if(new URLSearchParams(window.location.search).get("enviado")==="1"){
-  $("form").style.display="none";
-  $("ok").style.display="block";
-  history.replaceState(null,"",window.location.pathname);
-}
 </script>
 </body>
 </html>
