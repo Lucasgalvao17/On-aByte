@@ -188,6 +188,7 @@ document.querySelectorAll('input[name="Equipamento"]').forEach(r=>r.addEventList
 $("s9").addEventListener("change",e=>{
   $("outroBox").style.display=e.target.checked?"block":"none";
   if(e.target.checked)$("outro").focus();
+  else{$("outro").value="";$("eOutro").style.display="none";}
 });
 
 // Lista de arquivos
@@ -241,8 +242,9 @@ $("form").addEventListener("submit",async e=>{
       "_template":"table",
       "_captcha":"false"
     };
-    if($("e3").checked)dados["Qual equipamento"]=$("eqOutro").value.trim();
-    if($("s9").checked)dados["Outro serviço"]=outro;
+    const eqTxt=$("eqOutro").value.trim();
+    if($("e3").checked&&eqTxt)dados["Qual equipamento"]=eqTxt;
+    if($("s9").checked&&outro)dados["Outro serviço"]=outro;
     try{
       const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(dados)});
       const j=await r.json().catch(()=>({}));
@@ -254,7 +256,8 @@ $("form").addEventListener("submit",async e=>{
       $("card").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(err){
       clearTimeout(t1);clearTimeout(t2);
-      btn.disabled=false;btn.textContent="Solicitar Orçamento";
+      btn.disabled=false;
+      btn.textContent="Solicitar Orçamento";
       show("sendingHint",false);
       show("eNet",true);
     }
