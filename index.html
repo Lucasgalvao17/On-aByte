@@ -147,6 +147,7 @@ footer{text-align:center;margin-top:26px;font-size:.88rem}
 
     <div class="err" id="eNet" style="margin-bottom:10px">Não foi possível enviar agora. Tente novamente ou use o WhatsApp abaixo.</div>
     <button type="submit" class="btn btn-main" id="send">Solicitar Orçamento</button>
+    <p id="sendingHint" style="display:none;margin-top:12px;text-align:center;color:var(--cyan);font-size:.88rem">⏳ Enviando solicitação para a OnçaByte... Aguarde alguns segundos, não feche esta página.</p>
   </form>
 
   <div class="ok" id="ok" role="status">
@@ -223,7 +224,44 @@ $("form").addEventListener("submit",async e=>{
   const btn=$("send");
   btn.disabled=true;
   btn.textContent="Enviando...";
-  $("form").submit();
+  show("sendingHint",true);
+  const t1=setTimeout(()=>{if(btn.disabled)btn.textContent="Conectando ao servidor...";},4000);
+  const t2=setTimeout(()=>{if(btn.disabled)btn.textContent="Quase pronto, finalizando...";},10000);
+
+  // Envio híbrido
+  if($("arq").files.length===0){
+    // Sem anexos: fetch (JSON) — o cliente não sai da página
+    const dados={
+      "Nome":nome,
+      "WhatsApp":$("zap").value,
+      "Equipamento":document.querySelector('input[name="Equipamento"]:checked').value,
+      "Serviços":sv.join(" | "),
+      "Detalhes":$("det").value.trim(),
+      "_subject":"Novo pedido de orçamento - OnçaByte",
+      "_template":"table",
+      "_captcha":"false"
+    };
+    if($("e3").checked)dados["Qual equipamento"]=$("eqOutro").value.trim();
+    if($("s9").checked)dados["Outro serviço"]=outro;
+    try{
+      const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(dados)});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||j.success==="false")throw new Error("fail");
+      clearTimeout(t1);clearTimeout(t2);
+      show("sendingHint",false);
+      $("form").style.display="none";
+      $("ok").style.display="block";
+      $("card").scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(err){
+      clearTimeout(t1);clearTimeout(t2);
+      btn.disabled=false;btn.textContent="Solicitar Orçamento";
+      show("sendingHint",false);
+      show("eNet",true);
+    }
+  }else{
+    // Com anexos: envio nativo multipart/form-data
+    $("form").submit();
+  }
 });
 
 if(new URLSearchParams(window.location.search).get("enviado")==="1"){
